@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ข้อมูลอันดับการวินิจฉัยโรคการแพทย์แผนไทยและการแพทย์ทางเลือก</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        heading: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#162436',
+                            950: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Sarabun', sans-serif; color: #1e293b; }
+        h1, h2, h3, .font-heading { font-family: 'Prompt', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .table-row-selected { background-color: #e0f2fe !important; border-left: 4px solid #0284c7; }
+        .sort-icon { font-size: 0.7rem; margin-left: 4px; opacity: 0.6; }
+        th.sortable:hover .sort-icon { opacity: 1; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-50 bg-navy-900 text-white shadow-lg border-b border-slate-700">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-600/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                        <svg class="w-7 h-7 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+                            <path d="M12 6v12"/>
+                            <path d="M8 10c2 0 4-2 4-4 0 2 2 4 4 4"/>
+                            <path d="M7 14c2.5 0 5-2 5-4 0 2 2.5 4 5 4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg md:text-xl font-heading font-semibold leading-tight tracking-wide">
+                            ข้อมูลอันดับการวินิจฉัยโรคการแพทย์แผนไทยและการแพทย์ทางเลือก
+                        </h1>
+                        <div class="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30 font-medium">
+                                <i class="fa-regular fa-calendar-check"></i> ปีงบประมาณ 2566–2569
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-700/80 text-slate-300 border border-slate-600">
+                                <i class="fa-regular fa-clock"></i> ข้อมูล ณ วันที่ 10 ตุลาคม 2569
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-700/70">
+                    <div class="text-left lg:text-right text-xs text-slate-300 leading-snug mr-1">
+                        <div class="font-medium text-white">จัดทำโดย กองวิชาการและแผนงาน</div>
+                        <div class="text-slate-400">กรมการแพทย์แผนไทยและการแพทย์ทางเลือก</div>
+                    </div>
+                    <button id="btnRefresh" onclick="onYearChange(true)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-heading font-medium shadow-md transition-all cursor-pointer">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <span>อัปเดตชีท</span>
+                    </button>
+                    <button id="btnResetAll" onclick="resetFilters()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs sm:text-sm font-heading font-medium shadow-md transition-all cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>ล้างตัวกรอง</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-navy-900 font-heading font-semibold text-sm">
+                    <i class="fa-solid fa-filter text-sky-600"></i>
+                    <span>ตัวกรองข้อมูล (Filter Bar)</span>
+                </div>
+                <span id="filterSummaryBadge" class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                    กำลังเตรียมเชื่อมต่อฐานข้อมูล...
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ปีงบประมาณ</label>
+                    <select id="filterYear" onchange="onYearChange(false)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <option value="2569" selected>2569</option>
+                        <option value="2568">2568</option>
+                        <option value="2567">2567</option>
+                        <option value="2566">2566</option>
+                        <option value="ALL">ทั้งหมด (2566–2569)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">เขตสุขภาพ</label>
+                    <select id="filterRegion" onchange="onRegionChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <option value="ALL">ทุกเขตสุขภาพ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">จังหวัด</label>
+                    <select id="filterProvince" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <option value="ALL">ทุกจังหวัด</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ประเภทหน่วยบริการสุขภาพ</label>
+                    <select id="filterServiceType" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <option value="ALL">ทุกประเภทหน่วยบริการ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ประเภทรหัสวินิจฉัย</label>
+                    <select id="filterDiagType" onchange="applyFilters()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        <option value="ALL">ทุกประเภทรหัส</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ค้นหา diagcode</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="filterDiagCode" type="text" oninput="applyFilters()" placeholder="เช่น U5733, U643, I10..." class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                    </div>
+                </div>
+                <div class="sm:col-span-2 lg:col-span-1">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ค้นหา ชื่อโรค/อาการ</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="filterDiseaseName" type="text" oninput="applyFilters()" placeholder="เช่น ลมปลายปัตคาด, ไอ, ปวดขา..." class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="statusBox" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-10 text-center">
+            <div id="statusIcon" class="w-16 h-16 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3">
+                <i class="fa-regular fa-folder-open"></i>
+            </div>
+            <h3 id="statusTitle" class="text-lg font-heading font-semibold text-navy-900">ยังไม่มีข้อมูล</h3>
+            <p id="statusMessage" class="text-sm text-slate-500 mt-1">ยังไม่มีข้อมูลสำหรับปีงบประมาณที่เลือก</p>
+            <button onclick="onYearChange(true)" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-heading font-medium cursor-pointer">
+                <i class="fa-solid fa-rotate"></i> ลองโหลดใหม่อีกครั้ง
+            </button>
+        </section>
+
+        <div id="dashboardContent" class="space-y-5">
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">รวมครั้ง (Visits)</p>
+                        <h3 id="kpiTotalVisits" class="text-2xl sm:text-3xl font-heading font-bold text-navy-900 mt-1">-</h3>
+                        <p class="text-xs text-emerald-600 font-medium mt-1.5 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> รวมข้ามปี/เขตได้</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-notes-medical"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">รวมคน (สะสมตามรายการ)</p>
+                        <h3 id="kpiTotalPatients" class="text-2xl sm:text-3xl font-heading font-bold text-navy-900 mt-1">-</h3>
+                        <p class="text-[11px] text-amber-600 font-medium mt-1.5 flex items-start gap-1 leading-tight"><i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i><span>ไม่สามารถบวกข้ามปีเพื่อหาผู้ป่วยไม่ซ้ำได้</span></p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-users"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">จำนวน diagcode ที่พบ</p>
+                        <h3 id="kpiDiagCount" class="text-2xl sm:text-3xl font-heading font-bold text-navy-900 mt-1">-</h3>
+                        <p class="text-xs text-slate-500 mt-1.5">รหัสโรค/อาการตามตัวกรอง</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-barcode"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex items-start justify-between">
+                    <div class="min-w-0 pr-2">
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">โรค/อาการอันดับ 1 สูงสุด</p>
+                        <h3 id="kpiTopDisease" class="text-base sm:text-lg font-heading font-bold text-navy-900 mt-1.5 leading-snug line-clamp-2">-</h3>
+                        <p id="kpiTopDiseaseSub" class="text-xs text-sky-700 font-medium mt-1">-</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-trophy"></i></div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <!-- Left: ตารางอันดับรวม -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+                    <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-heading font-semibold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-list-ol text-sky-600"></i> ตารางอันดับรวม (เรียงตามจำนวนครั้ง)</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">คลิกที่แถวโรคเพื่อดูกราฟแนวโน้มรายปีงบประมาณ 2566–2569 ด้านล่าง</p>
+                        </div>
+                        <div class="relative inline-flex items-center gap-2">
+                            <button id="btnClearSelectedDisease" onclick="clearSelectedDisease()" class="hidden text-xs px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200 font-medium transition cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i> แสดงแนวโน้มภาพรวม
+                            </button>
+                            <div class="relative">
+                                <button type="button" onclick="toggleExportMenu('rank')" class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-navy-900 text-white hover:bg-navy-800 font-heading font-medium transition cursor-pointer">
+                                    <i class="fa-solid fa-file-export"></i> ออกรายงาน <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                                </button>
+                                <div id="exportMenu-rank" class="hidden absolute right-0 mt-1.5 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-30 text-xs text-slate-700">
+                                    <button type="button" onclick="exportTableReport('rank', 'csv')" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-file-csv text-emerald-600 w-4"></i> ส่งออก CSV (Excel ไทย)
+                                    </button>
+                                    <button type="button" onclick="exportTableReport('rank', 'xls')" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-file-excel text-green-700 w-4"></i> ส่งออก Excel (.xls)
+                                    </button>
+                                    <button type="button" onclick="printTableReport('rank')" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-print text-sky-600 w-4"></i> พิมพ์ / บันทึก PDF
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[420px]">
+                        <table class="w-full text-sm text-left border-collapse">
+                            <thead class="sticky top-0 bg-navy-900 text-white text-xs uppercase font-heading z-10">
+                                <tr>
+                                    <th class="py-3 px-3 text-center w-14">ลำดับ</th>
+                                    <th class="py-3 px-3">ชื่อโรค/อาการ</th>
+                                    <th class="py-3 px-3 text-center w-24">diagcode</th>
+                                    <th class="py-3 px-3 text-right w-28">รวม คน</th>
+                                    <th class="py-3 px-3 text-right w-36">รวม ครั้ง</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableRankBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right: ตารางแยกตามเขตบริการ -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+                    <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-heading font-semibold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-emerald-600"></i> ตารางแยกตามเขตบริการ</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">คลิกที่หัวตารางเพื่อเรียงลำดับข้อมูล (มากไปน้อย / น้อยไปมาก)</p>
+                        </div>
+                        <div class="relative">
+                            <button type="button" onclick="toggleExportMenu('region')" class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-navy-900 text-white hover:bg-navy-800 font-heading font-medium transition cursor-pointer">
+                                <i class="fa-solid fa-file-export"></i> ออกรายงาน <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                            </button>
+                            <div id="exportMenu-region" class="hidden absolute right-0 mt-1.5 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-30 text-xs text-slate-700">
+                                <button type="button" onclick="exportTableReport('region', 'csv')" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-file-csv text-emerald-600 w-4"></i> ส่งออก CSV (Excel ไทย)
+                                </button>
+                                <button type="button" onclick="exportTableReport('region', 'xls')" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-file-excel text-green-700 w-4"></i> ส่งออก Excel (.xls)
+                                </button>
+                                <button type="button" onclick="printTableReport('region')" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-print text-sky-600 w-4"></i> พิมพ์ / บันทึก PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[420px]">
+                        <table class="w-full text-sm text-left border-collapse">
+                            <thead class="sticky top-0 bg-navy-900 text-white text-xs uppercase font-heading z-10 select-none">
+                                <tr>
+                                    <th class="py-3 px-3 sortable cursor-pointer hover:bg-navy-800 transition" onclick="sortRegionTable('region')">เขตบริการ <i id="sort-region" class="fa-solid fa-sort sort-icon"></i></th>
+                                    <th class="py-3 px-3 sortable cursor-pointer hover:bg-navy-800 transition" onclick="sortRegionTable('diseaseName')">ชื่อโรค/อาการ <i id="sort-diseaseName" class="fa-solid fa-sort sort-icon"></i></th>
+                                    <th class="py-3 px-3 text-right w-28 sortable cursor-pointer hover:bg-navy-800 transition" onclick="sortRegionTable('patients')">รวม คน <i id="sort-patients" class="fa-solid fa-sort sort-icon"></i></th>
+                                    <th class="py-3 px-3 text-right w-28 sortable cursor-pointer hover:bg-navy-800 transition" onclick="sortRegionTable('visits')">รวม ครั้ง <i id="sort-visits" class="fa-solid fa-sort-down sort-icon"></i></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableRegionBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col">
+                    <div class="mb-4">
+                        <h2 class="text-sm sm:text-base font-heading font-semibold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-chart-bar text-sky-600"></i> 10 อันดับโรค/อาการสูงสุด (รวมครั้ง)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">คำนวณตามตัวกรองปัจจุบัน</p>
+                    </div>
+                    <div class="relative w-full h-[320px]"><canvas id="top10Chart"></canvas></div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col">
+                    <div class="mb-4">
+                        <h2 class="text-sm sm:text-base font-heading font-semibold text-navy-900 flex items-center gap-2"><i class="fa-solid fa-chart-line text-emerald-600"></i> แนวโน้ม "รวมครั้ง" รายปีงบประมาณ (2566–2569)</h2>
+                        <p id="trendSubtitle" class="text-xs text-sky-700 font-medium mt-0.5">กำลังแสดง: ภาพรวมทุกโรค/อาการตามตัวกรอง</p>
+                    </div>
+                    <div class="relative w-full h-[320px]"><canvas id="trendChart"></canvas></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="bg-navy-900 text-slate-300 text-xs mt-8 border-t border-slate-800">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p><span class="font-semibold text-amber-400">หมายเหตุ:</span> ค่า 'รวมคน' เป็นการรวมตามแถวข้อมูล ไม่ใช่จำนวนผู้ป่วยไม่ซ้ำ (Unique HN) ข้ามปีหรือข้ามประเภทบริการ</p>
+            <p class="text-slate-400 shrink-0">รองรับการขยายข้อมูลปีงบประมาณ 2570+</p>
+        </div>
+    </footer>
+
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbxkB7M0eakI2IxY2AjUFK3y05aws0V2fQN1ALGBLBJcgg9EL2NT7au7IQeBe-D0SwTRAQ/exec';
+        const FISCAL_YEARS = [2566, 2567, 2568, 2569];
+        const FETCH_TIMEOUT_MS = 25000;
+
+        let RAW_DATA = [];
+        const yearCache = {};
+        let selectedDiagCode = null;
+        let regionSort = { key: 'visits', dir: 'desc' };
+        let currentRankRows = [];
+        let currentRegionRows = [];
+        let top10ChartInstance = null;
+        let trendChartInstance = null;
+
+        const fmt = (num) => Number(num || 0).toLocaleString('th-TH');
+        const cleanNum = (v) => Number(String(v ?? 0).replace(/,/g, '').trim()) || 0;
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+        function setDashboardState(mode, title = '', message = '') {
+            const statusBox = document.getElementById('statusBox');
+            const statusIcon = document.getElementById('statusIcon');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusMessage = document.getElementById('statusMessage');
+            const dashboardContent = document.getElementById('dashboardContent');
+
+            if (mode === 'loading') {
+                dashboardContent.classList.add('hidden');
+                statusBox.classList.remove('hidden');
+                statusIcon.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-600"></i>';
+                statusTitle.textContent = title || 'กำลังโหลดข้อมูล...';
+                statusMessage.textContent = message || 'กรุณารอสักครู่ ระบบกำลังเชื่อมต่อฐานข้อมูล Google Sheets';
+            } else if (mode === 'empty' || mode === 'error') {
+                dashboardContent.classList.add('hidden');
+                statusBox.classList.remove('hidden');
+                statusIcon.innerHTML = mode === 'empty'
+                    ? '<i class="fa-regular fa-folder-open text-amber-500"></i>'
+                    : '<i class="fa-solid fa-triangle-exclamation text-red-500"></i>';
+                statusTitle.textContent = title || 'ยังไม่มีข้อมูล';
+                statusMessage.textContent = message || 'ยังไม่มีข้อมูลสำหรับปีงบประมาณนี้';
+            } else {
+                statusBox.classList.add('hidden');
+                dashboardContent.classList.remove('hidden');
+            }
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchYearData(year, forceRefresh = false) {
+            if (!forceRefresh && yearCache[year]) return yearCache[year];
+
+            const refreshParam = forceRefresh ? '&refresh=1' : '';
+            const res = await fetchWithTimeout(`${API_URL}?year=${encodeURIComponent(year)}${refreshParam}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const result = await res.json();
+
+            if (result.status === 'empty' || !result.rows || result.rows.length === 0) {
+                yearCache[year] = [];
+                return [];
+            }
+
+            const mapped = result.rows.map(row => {
+                const regionText = String(row['เขตบริการ'] || row['region'] || '');
+                const regionMatch = regionText.match(/\d+/);
+                return {
+                    fiscal_year: cleanNum(row['ปีงบประมาณ'] ?? row['fiscal_year'] ?? year),
+                    region: regionText,
+                    regionNum: regionMatch ? Number(regionMatch[0]) : 99,
+                    province: String(row['จังหวัด'] || row['province'] || ''),
+                    service_type: String(row['ประเภทหน่วยบริการสุขภาพ'] || row['service_type'] || ''),
+                    diag_type: String(row['ประเภทรหัสวินิจฉัย'] || row['diag_type'] || ''),
+                    diagcode: String(row['diagcode'] || '').trim(),
+                    diseaseName: String(row['ชื่อโรค/อาการ'] || row['disease_name'] || ''),
+                    patients: cleanNum(row['รวม คน'] ?? row['patients'] ?? 0),
+                    visits: cleanNum(row['รวม ครั้ง'] ?? row['visits'] ?? 0)
+                };
+            });
+
+            yearCache[year] = mapped;
+            return mapped;
+        }
+
+        async function onYearChange(forceRefresh = false) {
+            const year = document.getElementById('filterYear').value;
+            selectedDiagCode = null;
+            document.getElementById('btnClearSelectedDisease').classList.add('hidden');
+            setDashboardState(
+                'loading',
+                `กำลังโหลดข้อมูลปีงบประมาณ ${year === 'ALL' ? '2566–2569' : year}...`,
+                forceRefresh ? 'กำลังอัปเดตชีทสรุปจากข้อมูลดิบ...' : 'กรุณารอสักครู่ ระบบกำลังเชื่อมต่อฐานข้อมูล Google Sheets'
+            );
+            document.getElementById('filterSummaryBadge').textContent = 'กำลังโหลดข้อมูล...';
+
+            try {
+                if (year === 'ALL') {
+                    const results = [];
+                    for (const y of FISCAL_YEARS) {
+                        results.push(await fetchYearData(String(y), forceRefresh));
+                    }
+                    RAW_DATA = results.flat();
+                } else {
+                    RAW_DATA = await fetchYearData(year, forceRefresh);
+                }
+
+                if (RAW_DATA.length === 0) {
+                    document.getElementById('filterSummaryBadge').textContent = 'ยังไม่มีข้อมูล';
+                    setDashboardState('empty', `ยังไม่มีข้อมูลปีงบประมาณ ${year === 'ALL' ? '2566–2569' : year}`, 'ไม่พบข้อมูลในชีท หรือยังไม่ได้นำเข้าข้อมูลสำหรับปีนี้');
+                    return;
+                }
+
+                initFilterOptions();
+                setDashboardState('ok');
+                applyFilters();
+            } catch (err) {
+                const msg = err.name === 'AbortError'
+                    ? 'การเชื่อมต่อเกินเวลา (25 วินาที) แนะนำสร้างชีท Summary_2569 ล่วงหน้าใน Google Sheets'
+                    : err.message;
+                document.getElementById('filterSummaryBadge').textContent = 'เชื่อมต่อไม่สำเร็จ';
+                setDashboardState('error', 'เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล', msg);
+            }
+        }
+
+        function initFilterOptions() {
+            const regionSelect = document.getElementById('filterRegion');
+            const prevRegion = regionSelect.value;
+            const regions = [...new Set(RAW_DATA.map(r => r.region).filter(Boolean))].sort((a, b) => {
+                const na = Number((a.match(/\d+/) || [99])[0]);
+                const nb = Number((b.match(/\d+/) || [99])[0]);
+                return na - nb;
+            });
+            regionSelect.innerHTML = '<option value="ALL">ทุกเขตสุขภาพ</option>';
+            regions.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; regionSelect.appendChild(o); });
+            regionSelect.value = regions.includes(prevRegion) ? prevRegion : 'ALL';
+
+            populateProvinces(regionSelect.value);
+
+            const serviceSelect = document.getElementById('filterServiceType');
+            const prevService = serviceSelect.value;
+            const services = [...new Set(RAW_DATA.map(r => r.service_type).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+            serviceSelect.innerHTML = '<option value="ALL">ทุกประเภทหน่วยบริการ</option>';
+            services.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; serviceSelect.appendChild(o); });
+            serviceSelect.value = services.includes(prevService) ? prevService : 'ALL';
+
+            const diagTypeSelect = document.getElementById('filterDiagType');
+            const prevDiagType = diagTypeSelect.value;
+            const diagTypes = [...new Set(RAW_DATA.map(r => r.diag_type).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+            diagTypeSelect.innerHTML = '<option value="ALL">ทุกประเภทรหัส</option>';
+            diagTypes.forEach(dt => { const o = document.createElement('option'); o.value = dt; o.textContent = dt; diagTypeSelect.appendChild(o); });
+            diagTypeSelect.value = diagTypes.includes(prevDiagType) ? prevDiagType : 'ALL';
+        }
+
+        function populateProvinces(regionVal) {
+            const provSelect = document.getElementById('filterProvince');
+            const prevVal = provSelect.value;
+            const list = [...new Set(RAW_DATA.filter(r => regionVal === 'ALL' || r.region === regionVal).map(r => r.province).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+            provSelect.innerHTML = '<option value="ALL">ทุกจังหวัด</option>';
+            list.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; provSelect.appendChild(o); });
+            provSelect.value = list.includes(prevVal) ? prevVal : 'ALL';
+        }
+
+        function onRegionChange() { populateProvinces(document.getElementById('filterRegion').value); applyFilters(); }
+
+        function resetFilters() {
+            document.getElementById('filterRegion').value = 'ALL';
+            populateProvinces('ALL');
+            document.getElementById('filterProvince').value = 'ALL';
+            document.getElementById('filterServiceType').value = 'ALL';
+            document.getElementById('filterDiagType').value = 'ALL';
+            document.getElementById('filterDiagCode').value = '';
+            document.getElementById('filterDiseaseName').value = '';
+            selectedDiagCode = null;
+            document.getElementById('btnClearSelectedDisease').classList.add('hidden');
+            applyFilters();
+        }
+
+        function clearSelectedDisease() {
+            selectedDiagCode = null;
+            document.getElementById('btnClearSelectedDisease').classList.add('hidden');
+            applyFilters();
+        }
+
+        function getFilteredData(ignoreYear = false) {
+            const year = document.getElementById('filterYear').value;
+            const region = document.getElementById('filterRegion').value;
+            const province = document.getElementById('filterProvince').value;
+            const serviceType = document.getElementById('filterServiceType').value;
+            const diagType = document.getElementById('filterDiagType').value;
+            const diagCodeQuery = document.getElementById('filterDiagCode').value.trim().toLowerCase();
+            const diseaseQuery = document.getElementById('filterDiseaseName').value.trim().toLowerCase();
+
+            return RAW_DATA.filter(row => {
+                if (!ignoreYear && year !== 'ALL' && String(row.fiscal_year) !== year) return false;
+                if (region !== 'ALL' && row.region !== region) return false;
+                if (province !== 'ALL' && row.province !== province) return false;
+                if (serviceType !== 'ALL' && row.service_type !== serviceType) return false;
+                if (diagType !== 'ALL' && row.diag_type !== diagType) return false;
+                if (diagCodeQuery && !row.diagcode.toLowerCase().includes(diagCodeQuery)) return false;
+                if (diseaseQuery && !row.diseaseName.toLowerCase().includes(diseaseQuery)) return false;
+                return true;
+            });
+        }
+
+        function applyFilters() {
+            if (RAW_DATA.length === 0) return;
+            const filtered = getFilteredData(false);
+            const filteredForTrend = getFilteredData(true);
+
+            const activeYear = document.getElementById('filterYear').value;
+            document.getElementById('filterSummaryBadge').textContent =
+                `พบข้อมูล ${fmt(filtered.length)} รายการ ${activeYear === 'ALL' ? '(ปี 2566–2569)' : `(ปีงบฯ ${activeYear})`}`;
+
+            const diseaseMap = new Map();
+            let totalVisits = 0, totalPatients = 0;
+
+            filtered.forEach(row => {
+                totalVisits += row.visits;
+                totalPatients += row.patients;
+                const curr = diseaseMap.get(row.diagcode) || { code: row.diagcode, name: row.diseaseName, patients: 0, visits: 0 };
+                curr.patients += row.patients;
+                curr.visits += row.visits;
+                diseaseMap.set(row.diagcode, curr);
+            });
+
+            const rankedDiseases = Array.from(diseaseMap.values()).sort((a, b) => b.visits - a.visits);
+            currentRankRows = rankedDiseases;
+
+            document.getElementById('kpiTotalVisits').textContent = fmt(totalVisits);
+            document.getElementById('kpiTotalPatients').textContent = fmt(totalPatients);
+            document.getElementById('kpiDiagCount').textContent = fmt(rankedDiseases.length);
+
+            if (rankedDiseases.length > 0) {
+                document.getElementById('kpiTopDisease').textContent = rankedDiseases[0].name;
+                document.getElementById('kpiTopDiseaseSub').textContent = `${rankedDiseases[0].code} • ${fmt(rankedDiseases[0].visits)} ครั้ง`;
+            } else {
+                document.getElementById('kpiTopDisease').textContent = 'ไม่พบข้อมูล';
+                document.getElementById('kpiTopDiseaseSub').textContent = '-';
+            }
+
+            renderRankTable(rankedDiseases);
+
+            const regionMap = new Map();
+            filtered.forEach(row => {
+                const key = `${row.region}||${row.diagcode}`;
+                const curr = regionMap.get(key) || { region: row.region, regionNum: row.regionNum, diagcode: row.diagcode, diseaseName: row.diseaseName, patients: 0, visits: 0 };
+                curr.patients += row.patients;
+                curr.visits += row.visits;
+                regionMap.set(key, curr);
+            });
+            currentRegionRows = Array.from(regionMap.values());
+            renderRegionTable();
+
+            renderTop10Chart(rankedDiseases.slice(0, 10));
+            renderTrendChart(filteredForTrend);
+        }
+
+        function renderRankTable(rows) {
+            const tbody = document.getElementById('tableRankBody');
+            if (rows.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>'; return; }
+            const maxVisits = rows[0].visits || 1;
+            tbody.innerHTML = rows.map((row, idx) => {
+                const pct = Math.max(4, Math.round((row.visits / maxVisits) * 100));
+                const isSelected = selectedDiagCode === row.code;
+                return `
+                    <tr data-code="${escapeHtml(row.code)}" onclick="toggleSelectDisease(this.dataset.code)" class="cursor-pointer hover:bg-sky-50/70 transition ${isSelected ? 'table-row-selected' : ''}">
+                        <td class="py-2.5 px-3 text-center font-medium text-slate-500">${idx + 1}.</td>
+                        <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(row.name)}</td>
+                        <td class="py-2.5 px-3 text-center"><span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-xs border border-slate-200">${escapeHtml(row.code)}</span></td>
+                        <td class="py-2.5 px-3 text-right text-slate-600 tabular-nums">${fmt(row.patients)}</td>
+                        <td class="py-2.5 px-3 text-right tabular-nums">
+                            <div class="font-semibold text-navy-900">${fmt(row.visits)}</div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1"><div class="h-full ${isSelected ? 'bg-sky-600' : 'bg-sky-400'} rounded-full" style="width: ${pct}%"></div></div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function toggleSelectDisease(code) {
+            selectedDiagCode = selectedDiagCode === code ? null : code;
+            document.getElementById('btnClearSelectedDisease').classList.toggle('hidden', !selectedDiagCode);
+            applyFilters();
+        }
+
+        function sortRegionTable(key) {
+            regionSort.dir = regionSort.key === key ? (regionSort.dir === 'desc' ? 'asc' : 'desc') : ((key === 'region' || key === 'diseaseName') ? 'asc' : 'desc');
+            regionSort.key = key;
+            ['region', 'diseaseName', 'patients', 'visits'].forEach(k => {
+                const icon = document.getElementById(`sort-${k}`);
+                icon.className = k === regionSort.key
+                    ? (regionSort.dir === 'asc' ? 'fa-solid fa-sort-up sort-icon !opacity-100 text-sky-300' : 'fa-solid fa-sort-down sort-icon !opacity-100 text-sky-300')
+                    : 'fa-solid fa-sort sort-icon';
+            });
+            renderRegionTable();
+        }
+
+        function getSortedRegionRows() {
+            return [...currentRegionRows].sort((a, b) => {
+                const valA = regionSort.key === 'region' ? a.regionNum : a[regionSort.key];
+                const valB = regionSort.key === 'region' ? b.regionNum : b[regionSort.key];
+                return typeof valA === 'string' ? (regionSort.dir === 'asc' ? valA.localeCompare(valB, 'th') : valB.localeCompare(valA, 'th')) : (regionSort.dir === 'asc' ? valA - valB : valB - valA);
+            });
+        }
+
+        function renderRegionTable() {
+            const tbody = document.getElementById('tableRegionBody');
+            if (currentRegionRows.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>'; return; }
+            const sorted = getSortedRegionRows();
+            tbody.innerHTML = sorted.slice(0, 60).map(row => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap font-medium">${escapeHtml(row.region)}</td>
+                    <td class="py-2.5 px-3 text-slate-800">${escapeHtml(row.diseaseName)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-600 tabular-nums">${fmt(row.patients)}</td>
+                    <td class="py-2.5 px-3 text-right font-semibold text-navy-900 tabular-nums">${fmt(row.visits)}</td>
+                </tr>`).join('');
+        }
+
+        function toggleExportMenu(tableKey) {
+            ['rank', 'region'].forEach(k => {
+                const el = document.getElementById(`exportMenu-${k}`);
+                if (!el) return;
+                if (k === tableKey) el.classList.toggle('hidden');
+                else el.classList.add('hidden');
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('[id^="exportMenu-"]') && !e.target.closest('button[onclick^="toggleExportMenu"]')) {
+                ['rank', 'region'].forEach(k => document.getElementById(`exportMenu-${k}`)?.classList.add('hidden'));
+            }
+        });
+
+        function buildReportRows(tableKey) {
+            const yearLabel = document.getElementById('filterYear').value;
+            const filterText = document.getElementById('filterSummaryBadge').textContent;
+            if (tableKey === 'rank') {
+                return {
+                    title: `รายงานอันดับรวมการวินิจฉัยโรค (ปีงบฯ ${yearLabel})`,
+                    subtitle: filterText,
+                    headers: ['ลำดับ', 'ชื่อโรค/อาการ', 'diagcode', 'รวม คน', 'รวม ครั้ง'],
+                    rows: currentRankRows.map((r, i) => [i + 1, r.name, r.code, r.patients, r.visits])
+                };
+            }
+            const sorted = getSortedRegionRows();
+            return {
+                title: `รายงานแยกตามเขตบริการ (ปีงบฯ ${yearLabel})`,
+                subtitle: filterText,
+                headers: ['เขตบริการ', 'ชื่อโรค/อาการ', 'รวม คน', 'รวม ครั้ง'],
+                rows: sorted.map(r => [r.region, r.diseaseName, r.patients, r.visits])
+            };
+        }
+
+        function downloadFile(filename, mimeType, content) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportTableReport(tableKey, format) {
+            document.getElementById(`exportMenu-${tableKey}`)?.classList.add('hidden');
+            const report = buildReportRows(tableKey);
+            const stamp = new Date().toISOString().slice(0, 10);
+            const baseName = `report_${tableKey}_${stamp}`;
+
+            if (format === 'csv') {
+                const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const lines = [
+                    report.headers.map(escapeCsv).join(','),
+                    ...report.rows.map(row => row.map(escapeCsv).join(','))
+                ];
+                downloadFile(`${baseName}.csv`, 'text/csv;charset=utf-8;', '\uFEFF' + lines.join('\r\n'));
+                return;
+            }
+
+            const htmlTable = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+                <head><meta charset="UTF-8"></head>
+                <body>
+                    <h3>${escapeHtml(report.title)}</h3>
+                    <p>${escapeHtml(report.subtitle)}</p>
+                    <table border="1">
+                        <thead><tr>${report.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+                        <tbody>
+                            ${report.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}
+                        </tbody>
+                    </table>
+                </body></html>`;
+            downloadFile(`${baseName}.xls`, 'application/vnd.ms-excel;charset=utf-8;', '\uFEFF' + htmlTable);
+        }
+
+        function printTableReport(tableKey) {
+            document.getElementById(`exportMenu-${tableKey}`)?.classList.add('hidden');
+            const report = buildReportRows(tableKey);
+            const win = window.open('', '_blank', 'width=960,height=700');
+            if (!win) return;
+            win.document.write(`
+                <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+                <title>${escapeHtml(report.title)}</title>
+                <style>
+                    body { font-family: 'Sarabun', sans-serif; padding: 24px; color: #0f172a; }
+                    h2 { margin: 0 0 4px; font-size: 18px; }
+                    p { margin: 0 0 14px; color: #475569; font-size: 13px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+                    th { background: #162436; color: #fff; text-align: left; }
+                    .num { text-align: right; }
+                </style></head><body>
+                    <h2>${escapeHtml(report.title)}</h2>
+                    <p>${escapeHtml(report.subtitle)}</p>
+                    <table>
+                        <thead><tr>${report.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+                        <tbody>
+                            ${report.rows.map(r => `<tr>${r.map((c, idx) => `<td class="${typeof c === 'number' || (tableKey === 'rank' && idx === 0) ? 'num' : ''}">${typeof c === 'number' ? fmt(c) : escapeHtml(c)}</td>`).join('')}</tr>`).join('')}
+                        </tbody>
+                    </table>
+                    <script>window.onload = () => { window.print(); };<\/script>
+                </body></html>`);
+            win.document.close();
+        }
+
+        function renderTop10Chart(top10) {
+            const ctx = document.getElementById('top10Chart').getContext('2d');
+            if (top10ChartInstance) top10ChartInstance.destroy();
+            top10ChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(d => d.name.length > 22 ? d.name.substring(0, 22) + '…' : d.name),
+                    datasets: [{ label: 'รวมครั้ง (Visits)', data: top10.map(d => d.visits), backgroundColor: top10.map(d => d.code === selectedDiagCode ? '#0284c7' : '#1e3a5f'), borderRadius: 6, barThickness: 18 }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` รวมครั้ง: ${fmt(c.raw)} ครั้ง` } } },
+                    scales: { x: { grid: { color: '#e2e8f0' }, ticks: { callback: (v) => v >= 1e6 ? (v/1e6).toFixed(1)+'M' : (v >= 1e3 ? (v/1e3).toFixed(0)+'k' : v) } }, y: { grid: { display: false } } }
+                }
+            });
+        }
+
+        function renderTrendChart(allYearsData) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if (trendChartInstance) trendChartInstance.destroy();
+            const subtitle = document.getElementById('trendSubtitle');
+            let targetData = allYearsData;
+            if (selectedDiagCode) {
+                targetData = allYearsData.filter(d => d.diagcode === selectedDiagCode);
+                const found = RAW_DATA.find(d => d.diagcode === selectedDiagCode);
+                subtitle.textContent = `กำลังแสดง: ${found ? found.diseaseName : selectedDiagCode} (${selectedDiagCode})`;
+            } else {
+                subtitle.textContent = 'กำลังแสดง: ภาพรวมทุกโรค/อาการตามตัวกรอง';
+            }
+            const yearSums = FISCAL_YEARS.map(y => targetData.filter(r => r.fiscal_year === y).reduce((acc, r) => acc + r.visits, 0));
+            trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: FISCAL_YEARS.map(y => `ปีงบฯ ${y}`),
+                    datasets: [{ label: 'รวมครั้ง (Visits)', data: yearSums, borderColor: '#059669', backgroundColor: 'rgba(16, 185, 129, 0.12)', borderWidth: 3, fill: true, tension: 0.35, pointRadius: 5 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` รวมครั้ง: ${fmt(c.raw)} ครั้ง` } } },
+                    scales: { x: { grid: { display: false } }, y: { beginAtZero: false, grid: { color: '#e2e8f0' }, ticks: { callback: (v) => v >= 1e6 ? (v/1e6).toFixed(2)+'M' : (v >= 1e3 ? (v/1e3).toFixed(0)+'k' : v) } } }
+                }
+            });
+        }
+
+        window.onload = function () { onYearChange(false); };
+    </script>
+</body>
+</html>
